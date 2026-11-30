@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // build.gradle.kts — plugins (nivel de proyecto)
     alias(libs.plugins.kotlin.serialization)
+    // Room y KSP2
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -34,6 +37,10 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+
+    room {
+        schemaDirectory("$projectDir/schemas")
     }
 }
 
@@ -74,4 +81,12 @@ dependencies {
 
     // Kotlin Serialization — imprescindible para las rutas @Serializable
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+
+    // Room
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+// Gson para TypeConverters
+    implementation(libs.gson)
 }
