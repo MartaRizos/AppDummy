@@ -103,14 +103,15 @@ interface LibrosDao {
      * el estado de favorito y de lectura almacenados localmente.
      */
     @Query("""
-        UPDATE libros
-        SET titulo = :titulo,
-            autor = :autor,
-            year = :year,
-            isbn = :isbn,
-            cover = :cover,
-            actualizado_en = :actualizadoEn
-        WHERE id = :id
+    UPDATE libros
+    SET titulo = :titulo,
+        autor = :autor,
+        year = :year,
+        isbn = :isbn,
+        cover = :cover,
+        open_library_key = :openLibraryKey,
+        actualizado_en = :actualizadoEn
+    WHERE id = :id
     """)
     suspend fun actualizarMetadatosConservandoEstado(
         id: Int,
@@ -119,6 +120,7 @@ interface LibrosDao {
         year: Int?,
         isbn: String,
         cover: String,
+        openLibraryKey: String?,
         actualizadoEn: Long
     )
 
@@ -141,4 +143,16 @@ interface LibrosDao {
      */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertarSiNoExiste(libro: Libro): Long
+
+    /**
+     * Busca un libro por su identificador de Open Library.
+     */
+    @Query("""
+    SELECT * FROM libros
+    WHERE open_library_key = :openLibraryKey
+    LIMIT 1
+    """)
+    suspend fun obtenerPorOpenLibraryKey(
+        openLibraryKey: String
+    ): Libro?
 }

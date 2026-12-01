@@ -9,7 +9,7 @@ import es.martaortiz.appdummy.data.model.Libro
 
 @Database(
     entities = [Libro::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

@@ -50,6 +50,7 @@ class LocalDataSource(
         year: Int?,
         isbn: String,
         cover: String,
+        openLibraryKey: String?,
         actualizadoEn: Long
     ) = librosDao.actualizarMetadatosConservandoEstado(
         id = id,
@@ -58,6 +59,7 @@ class LocalDataSource(
         year = year,
         isbn = isbn,
         cover = cover,
+        openLibraryKey = openLibraryKey,
         actualizadoEn = actualizadoEn
     )
 
@@ -71,15 +73,23 @@ class LocalDataSource(
         librosDao.insertarSiNoExiste(libro)
 
     /**
-     * Inserta un libro procedente de Open Library o actualiza
-     * sus metadatos si ya existe en la base de datos.
+     * Inserta un libro remoto o actualiza sus metadatos
+     * si ya existe en la base de datos.
      *
-     * Conserva el identificador local, los favoritos y
-     * el estado de lectura.
+     * Busca primero por ISBN y después por Open Library Key.
+     * Conserva el ID, los favoritos y el estado de lectura.
      */
     suspend fun guardarLibroRemoto(libro: Libro) {
 
-        val libroExistente = librosDao.obtenerPorIsbn(libro.isbn)
+        // Buscamos primero por ISBN, si está disponible.
+        val libroExistentePorIsbn = libro.isbn
+            .takeIf { it.isNotBlank() }
+            ?.let { librosDao.obtenerPorIsbn(it) }
+
+        // Si no existe por ISBN, buscamos por Open Library Key.
+        val libroExistente = libroExistentePorIsbn
+            ?: libro.openLibraryKey
+                ?.let { librosDao.obtenerPorOpenLibraryKey(it) }
 
         if (libroExistente != null) {
 
@@ -90,6 +100,7 @@ class LocalDataSource(
                 year = libro.year,
                 isbn = libro.isbn,
                 cover = libro.cover,
+                openLibraryKey = libro.openLibraryKey,
                 actualizadoEn = System.currentTimeMillis()
             )
 
@@ -103,4 +114,9 @@ class LocalDataSource(
             )
         }
     }
+
+    suspend fun obtenerPorOpenLibraryKey(
+        openLibraryKey: String
+    ): Libro? =
+        librosDao.obtenerPorOpenLibraryKey(openLibraryKey)
 }

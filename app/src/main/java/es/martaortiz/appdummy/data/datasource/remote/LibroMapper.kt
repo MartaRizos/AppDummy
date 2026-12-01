@@ -11,20 +11,16 @@ object LibroMapper {
     /**
      * Convierte un LibroDto en una entidad Libro.
      */
-    fun toLibro(dto: LibroDto): Libro? {
+    fun toLibro(dto: LibroDto): Libro {
 
         // Obtenemos el primer ISBN disponible.
-        val isbn = dto.isbn?.firstOrNull()
-            ?: return null
-
-        // Utilizamos el ISBN como identificador local.
-        val id = isbn.filter { it.isDigit() }
-            .takeLast(9)
-            .toIntOrNull()
-            ?: return null
+        val isbn = dto.isbn
+            ?.firstOrNull()
+            .orEmpty()
 
         // Obtenemos el primer autor disponible.
-        val autor = dto.autores?.firstOrNull()
+        val autor = dto.autores
+            ?.firstOrNull()
             ?: "Autor desconocido"
 
         // Construimos la URL de la portada.
@@ -33,7 +29,8 @@ object LibroMapper {
         } ?: ""
 
         return Libro(
-            id = id,
+            id = 0,
+            openLibraryKey = dto.openLibraryKey,
             titulo = dto.titulo ?: "Título desconocido",
             autor = autor,
             year = dto.anioPublicacion,
@@ -44,9 +41,8 @@ object LibroMapper {
 
     /**
      * Convierte una lista de LibroDto en entidades Libro.
-     * Descarta los libros que no pueden identificarse.
      */
     fun toLibros(dtos: List<LibroDto>): List<Libro> {
-        return dtos.mapNotNull { toLibro(it) }
+        return dtos.map { toLibro(it) }
     }
 }

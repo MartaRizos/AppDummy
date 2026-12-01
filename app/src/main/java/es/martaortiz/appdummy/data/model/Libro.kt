@@ -10,6 +10,9 @@ data class Libro(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
 
+    @ColumnInfo(name = "open_library_key")
+    val openLibraryKey: String? = null,
+
     val titulo: String,
 
     val autor: String,
