@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import es.martaortiz.appdummy.data.model.Libro
+import androidx.room.Transaction
 
 @Dao
 interface LibrosDao {
@@ -155,4 +156,52 @@ interface LibrosDao {
     suspend fun obtenerPorOpenLibraryKey(
         openLibraryKey: String
     ): Libro?
+
+    /**
+     * Busca un libro utilizando ISBN o identificador de Open Library.
+     */
+    @Query("""
+    SELECT * FROM libros
+    WHERE (:isbn != '' AND isbn = :isbn)
+       OR (:openLibraryKey IS NOT NULL AND open_library_key = :openLibraryKey)
+    LIMIT 1
+    """)
+    suspend fun obtenerPorIdentificadores(
+        isbn: String,
+        openLibraryKey: String?
+    ): Libro?
+
+    @Transaction
+    suspend fun guardarLibroRemoto(libro: Libro): Int {
+
+        val libroExistente = obtenerPorIdentificadores(
+            isbn = libro.isbn,
+            openLibraryKey = libro.openLibraryKey
+        )
+
+        return if (libroExistente != null) {
+
+            actualizarMetadatosConservandoEstado(
+                id = libroExistente.id,
+                titulo = libro.titulo,
+                autor = libro.autor,
+                year = libro.year,
+                isbn = libro.isbn,
+                cover = libro.cover,
+                openLibraryKey = libro.openLibraryKey,
+                actualizadoEn = System.currentTimeMillis()
+            )
+
+            libroExistente.id
+
+        } else {
+
+            insertarSiNoExiste(
+                libro.copy(
+                    id = 0,
+                    actualizadoEn = System.currentTimeMillis()
+                )
+            ).toInt()
+        }
+    }
 }

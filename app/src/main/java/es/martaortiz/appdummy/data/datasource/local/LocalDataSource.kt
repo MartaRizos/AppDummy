@@ -79,40 +79,8 @@ class LocalDataSource(
      * Busca primero por ISBN y después por Open Library Key.
      * Conserva el ID, los favoritos y el estado de lectura.
      */
-    suspend fun guardarLibroRemoto(libro: Libro) {
-
-        // Buscamos primero por ISBN, si está disponible.
-        val libroExistentePorIsbn = libro.isbn
-            .takeIf { it.isNotBlank() }
-            ?.let { librosDao.obtenerPorIsbn(it) }
-
-        // Si no existe por ISBN, buscamos por Open Library Key.
-        val libroExistente = libroExistentePorIsbn
-            ?: libro.openLibraryKey
-                ?.let { librosDao.obtenerPorOpenLibraryKey(it) }
-
-        if (libroExistente != null) {
-
-            librosDao.actualizarMetadatosConservandoEstado(
-                id = libroExistente.id,
-                titulo = libro.titulo,
-                autor = libro.autor,
-                year = libro.year,
-                isbn = libro.isbn,
-                cover = libro.cover,
-                openLibraryKey = libro.openLibraryKey,
-                actualizadoEn = System.currentTimeMillis()
-            )
-
-        } else {
-
-            librosDao.insertarSiNoExiste(
-                libro.copy(
-                    id = 0,
-                    actualizadoEn = System.currentTimeMillis()
-                )
-            )
-        }
+    suspend fun guardarLibroRemoto(libro: Libro): Int {
+        return librosDao.guardarLibroRemoto(libro)
     }
 
     suspend fun obtenerPorOpenLibraryKey(
