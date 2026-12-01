@@ -9,6 +9,8 @@ import es.martaortiz.appdummy.navegacion.Detalle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class DetalleViewModel(
@@ -19,6 +21,7 @@ class DetalleViewModel(
     private val _uiState = MutableStateFlow<DetalleUiState>(
         DetalleUiState.Cargando
     )
+
     val uiState: StateFlow<DetalleUiState> = _uiState.asStateFlow()
 
     init {
@@ -27,15 +30,24 @@ class DetalleViewModel(
     }
 
     private fun cargarLibro(id: Int) {
-        viewModelScope.launch {
-            val libro = repository.obtenerLibros()
-                .find { it.id == id }
 
-            _uiState.value = if (libro != null) {
-                DetalleUiState.Exito(libro)
-            } else {
-                DetalleUiState.NoEncontrado
-            }
+        viewModelScope.launch {
+
+            repository.observarPorId(id)
+                .onStart {
+                    _uiState.value = DetalleUiState.Cargando
+                }
+                .catch {
+                    _uiState.value = DetalleUiState.NoEncontrado
+                }
+                .collect { libro ->
+
+                    _uiState.value = if (libro != null) {
+                        DetalleUiState.Exito(libro)
+                    } else {
+                        DetalleUiState.NoEncontrado
+                    }
+                }
         }
     }
 }

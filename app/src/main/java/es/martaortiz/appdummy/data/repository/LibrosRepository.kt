@@ -1,80 +1,73 @@
 package es.martaortiz.appdummy.data.repository
 
+import es.martaortiz.appdummy.data.datasource.local.LocalDataSource
 import es.martaortiz.appdummy.data.model.Libro
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 
-class LibrosRepository {
+class LibrosRepository(
+    private val localDataSource: LocalDataSource
+) {
 
-    // Lista única de libros conservada en memoria
-    private val _libros = MutableStateFlow(
-listOf(
-            Libro(
-                id = 1,
-                titulo = "Proyecto Hail Mary",
-                autor = "Andy Weir",
-                year = 2021,
-                isbn = "9788418037016",
-                cover = "https://covers.openlibrary.org/b/isbn/9788418037016-L.jpg",
-                esFavorito = true
-            ),
-            Libro(
-                id = 2,
-                titulo = "Juego de tronos",
-                autor = "George R.R. Martin",
-                year = 1996,
-                isbn = "9780307951182",
-                cover = "https://covers.openlibrary.org/b/isbn/9780307951182-L.jpg",
-                esFavorito = true,
-                leido = true
-            ),
-            Libro(
-                id = 3,
-                titulo = "Festín de cuervos",
-                autor = "George R.R. Martin",
-                year = 2005,
-                isbn = "9780307951212",
-                cover = "https://covers.openlibrary.org/b/isbn/9780307951212-L.jpg"
-            ),
-            Libro(
-                id = 4,
-                titulo = "Cementerio de Animales",
-                autor = "Stephen King",
-                year = 1983,
-                isbn = "9788401499845",
-                cover = "https://covers.openlibrary.org/b/isbn/9788401499845-L.jpg",
-                leido = true
-            ),
-            Libro(
-                id = 5,
-                titulo = "El juego de Ender",
-                autor = "Orson Scott Card",
-                year = 1985,
-                isbn = "9788498720068",
-                cover = "https://covers.openlibrary.org/b/isbn/9788498720068-L.jpg",
-                leido = true
-            )
-        )
-    )
+    // --------------------------------------------------
+    // CONSULTAS REACTIVAS
+    // --------------------------------------------------
 
-    val libros: StateFlow<List<Libro>> = _libros.asStateFlow()
+    /**
+     * Obtiene todos los libros de la biblioteca.
+     */
+    fun observarTodos(): Flow<List<Libro>> =
+        localDataSource.observarTodos()
 
-    fun obtenerLibros(): List<Libro> {
-        return _libros.value
-    }
+    /**
+     * Obtiene los libros favoritos.
+     */
+    fun observarFavoritos(): Flow<List<Libro>> =
+        localDataSource.observarFavoritos()
 
-    fun obtenerLibroPorId(id: Int): Libro? {
-        return _libros.value.find { it.id == id }
-    }
+    /**
+     * Observa un libro por su identificador.
+     */
+    fun observarPorId(id: Int): Flow<Libro?> =
+        localDataSource.observarPorId(id)
 
-    fun actualizarLibro(libroActualizado: Libro) {
-        _libros.value = _libros.value.map { libro ->
-            if (libro.id == libroActualizado.id) {
-                libroActualizado
-            } else {
-                libro
-            }
-        }
-    }
+    /**
+     * Busca libros por título.
+     */
+    fun observarPorTitulo(texto: String): Flow<List<Libro>> =
+        localDataSource.observarPorTitulo(texto)
+
+
+    // --------------------------------------------------
+    // OPERACIONES DE ESCRITURA
+    // --------------------------------------------------
+
+    /**
+     * Inserta un libro en la biblioteca.
+     */
+    suspend fun insertar(libro: Libro) =
+        localDataSource.insertar(libro)
+
+    /**
+     * Inserta varios libros.
+     */
+    suspend fun insertarTodos(libros: List<Libro>) =
+        localDataSource.insertarTodos(libros)
+
+    /**
+     * Actualiza un libro.
+     */
+    suspend fun actualizar(libro: Libro) =
+        localDataSource.actualizar(libro)
+
+    /**
+     * Cambia el estado de favorito de un libro.
+     */
+    suspend fun toggleFavorito(id: Int) =
+        localDataSource.toggleFavorito(id)
+
+    /**
+     * Elimina todos los libros.
+     */
+    suspend fun eliminarTodos() =
+        localDataSource.eliminarTodos()
 }
