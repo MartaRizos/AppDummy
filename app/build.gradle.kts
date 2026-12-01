@@ -87,6 +87,14 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-// Gson para TypeConverters
+    // Gson para TypeConverters
     implementation(libs.gson)
+
+    // Retrofit para peticiones HTTP
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+
+    // OkHttp para configurar el cliente HTTP
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
 }
