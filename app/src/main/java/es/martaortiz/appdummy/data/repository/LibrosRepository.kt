@@ -1,73 +1,142 @@
 package es.martaortiz.appdummy.data.repository
 
 import es.martaortiz.appdummy.data.datasource.local.LocalDataSource
+import es.martaortiz.appdummy.data.datasource.remote.RemoteDataSource
 import es.martaortiz.appdummy.data.model.Libro
 import kotlinx.coroutines.flow.Flow
+import java.io.IOException
+import retrofit2.HttpException
 
 class LibrosRepository(
-    private val localDataSource: LocalDataSource
+    private val localDataSource: LocalDataSource,
+    private val remoteDataSource: RemoteDataSource
 ) {
 
     // --------------------------------------------------
-    // CONSULTAS REACTIVAS
+    // CONSULTAS REACTIVAS LOCALES
     // --------------------------------------------------
 
-    /**
-     * Obtiene todos los libros de la biblioteca.
-     */
     fun observarTodos(): Flow<List<Libro>> =
         localDataSource.observarTodos()
 
-    /**
-     * Obtiene los libros favoritos.
-     */
     fun observarFavoritos(): Flow<List<Libro>> =
         localDataSource.observarFavoritos()
 
-    /**
-     * Observa un libro por su identificador.
-     */
     fun observarPorId(id: Int): Flow<Libro?> =
         localDataSource.observarPorId(id)
 
-    /**
-     * Busca libros por título.
-     */
     fun observarPorTitulo(texto: String): Flow<List<Libro>> =
         localDataSource.observarPorTitulo(texto)
 
 
     // --------------------------------------------------
-    // OPERACIONES DE ESCRITURA
+    // OPERACIONES DE ESCRITURA LOCALES
     // --------------------------------------------------
 
-    /**
-     * Inserta un libro en la biblioteca.
-     */
     suspend fun insertar(libro: Libro) =
         localDataSource.insertar(libro)
 
-    /**
-     * Inserta varios libros.
-     */
     suspend fun insertarTodos(libros: List<Libro>) =
         localDataSource.insertarTodos(libros)
 
-    /**
-     * Actualiza un libro.
-     */
     suspend fun actualizar(libro: Libro) =
         localDataSource.actualizar(libro)
 
-    /**
-     * Cambia el estado de favorito de un libro.
-     */
     suspend fun toggleFavorito(id: Int) =
         localDataSource.toggleFavorito(id)
 
-    /**
-     * Elimina todos los libros.
-     */
     suspend fun eliminarTodos() =
         localDataSource.eliminarTodos()
+
+
+    // --------------------------------------------------
+    // OPERACIONES REMOTAS
+    // --------------------------------------------------
+
+    /**
+     * Busca libros por título en Open Library.
+     *
+     * Si la búsqueda tiene éxito, guarda los resultados en Room.
+     */
+    suspend fun buscarRemotoPorTitulo(
+        titulo: String
+    ): Result<List<Libro>> {
+
+        return ejecutarOperacionRemota {
+
+            val libros = remoteDataSource.buscarPorTitulo(titulo)
+
+            libros.forEach { libro ->
+                localDataSource.guardarLibroRemoto(libro)
+            }
+
+            libros
+        }
+    }
+
+    /**
+     * Busca un libro por ISBN en Open Library.
+     *
+     * Si la búsqueda tiene éxito, guarda los resultados en Room.
+     */
+    suspend fun buscarRemotoPorIsbn(
+        isbn: String
+    ): Result<List<Libro>> {
+
+        return ejecutarOperacionRemota {
+
+            val libros = remoteDataSource.buscarPorIsbn(isbn)
+
+            libros.forEach { libro ->
+                localDataSource.guardarLibroRemoto(libro)
+            }
+
+            libros
+        }
+    }
+
+
+    // --------------------------------------------------
+    // GESTIÓN CENTRALIZADA DE ERRORES
+    // --------------------------------------------------
+
+    /**
+     * Ejecuta una operación remota y captura sus posibles errores.
+     */
+    private suspend fun <T> ejecutarOperacionRemota(
+        operacion: suspend () -> T
+    ): Result<T> {
+
+        return try {
+
+            Result.success(operacion())
+
+        } catch (e: IOException) {
+
+            Result.failure(
+                Exception("No se ha podido conectar con Open Library. Comprueba tu conexión a Internet.")
+            )
+
+        } catch (e: HttpException) {
+
+            val mensaje = when (e.code()) {
+
+                403 -> "Open Library ha rechazado la petición."
+
+                404 -> "No se ha encontrado el recurso solicitado."
+
+                429 -> "Se han realizado demasiadas peticiones. Inténtalo más tarde."
+
+                else -> "Error del servidor: código ${e.code()}."
+            }
+
+            Result.failure(Exception(mensaje))
+
+        } catch (e: Exception) {
+
+            Result.failure(
+                Exception("Ha ocurrido un error inesperado: ${e.message}")
+            )
+        }
+    }
 }
