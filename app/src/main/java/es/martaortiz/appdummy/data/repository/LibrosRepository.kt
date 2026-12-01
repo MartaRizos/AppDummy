@@ -48,6 +48,18 @@ class LibrosRepository(
     suspend fun eliminarTodos() =
         localDataSource.eliminarTodos()
 
+    /**
+     * Añade un libro procedente de Open Library a la biblioteca.
+     *
+     * Si ya existe, actualiza sus metadatos conservando
+     * el estado de favorito y lectura.
+     *
+     * Devuelve el ID del libro almacenado.
+     */
+    suspend fun añadirLibro(libro: Libro): Int {
+        return localDataSource.guardarLibroRemoto(libro)
+    }
+
 
     // --------------------------------------------------
     // OPERACIONES REMOTAS

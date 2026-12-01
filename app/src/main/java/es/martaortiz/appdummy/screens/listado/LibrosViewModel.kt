@@ -189,6 +189,31 @@ class LibrosViewModel(
         _busquedaRemota.value = BusquedaRemotaUiState.Inicial
     }
 
+    // --------------------------------------------------
+    // AÑADIR LIBROS A LA BIBLIOTECA
+    // --------------------------------------------------
+
+    fun añadirLibro(libro: Libro) {
+        viewModelScope.launch {
+            try {
+                repository.añadirLibro(libro)
+
+                _eventos.emit(
+                    LibrosEvento.MostrarMensaje(
+                        "Libro añadido a tu biblioteca"
+                    )
+                )
+
+            } catch (e: Exception) {
+                _eventos.emit(
+                    LibrosEvento.MostrarMensaje(
+                        "No se pudo añadir el libro"
+                    )
+                )
+            }
+        }
+    }
+
 
     // --------------------------------------------------
     // FAVORITOS
