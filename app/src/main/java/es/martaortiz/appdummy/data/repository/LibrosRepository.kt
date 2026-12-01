@@ -64,13 +64,7 @@ class LibrosRepository(
 
         return ejecutarOperacionRemota {
 
-            val libros = remoteDataSource.buscarPorTitulo(titulo)
-
-            libros.forEach { libro ->
-                localDataSource.guardarLibroRemoto(libro)
-            }
-
-            libros
+            remoteDataSource.buscarPorTitulo(titulo)
         }
     }
 
@@ -85,13 +79,7 @@ class LibrosRepository(
 
         return ejecutarOperacionRemota {
 
-            val libros = remoteDataSource.buscarPorIsbn(isbn)
-
-            libros.forEach { libro ->
-                localDataSource.guardarLibroRemoto(libro)
-            }
-
-            libros
+            remoteDataSource.buscarPorIsbn(isbn)
         }
     }
 

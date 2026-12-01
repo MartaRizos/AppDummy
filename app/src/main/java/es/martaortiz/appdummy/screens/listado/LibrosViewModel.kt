@@ -38,6 +38,12 @@ class LibrosViewModel(
 
     val eventos: SharedFlow<LibrosEvento> = _eventos.asSharedFlow()
 
+    private val _busquedaRemota =
+        MutableStateFlow<BusquedaRemotaUiState>(BusquedaRemotaUiState.Inicial)
+
+    val busquedaRemota: StateFlow<BusquedaRemotaUiState> =
+        _busquedaRemota.asStateFlow()
+
     private val _busqueda = MutableStateFlow("")
 
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
@@ -121,6 +127,66 @@ class LibrosViewModel(
 
     fun seleccionarAutor(autor: String) {
         _autorSeleccionado.value = autor
+    }
+
+    // --------------------------------------------------
+// BÚSQUEDA REMOTA EN OPEN LIBRARY
+// --------------------------------------------------
+
+    fun buscarRemotoPorTitulo(titulo: String) {
+        if (titulo.isBlank()) return
+
+        viewModelScope.launch {
+            _busquedaRemota.value = BusquedaRemotaUiState.Cargando
+
+            repository.buscarRemotoPorTitulo(titulo)
+                .onSuccess { libros ->
+                    _busquedaRemota.value =
+                        if (libros.isEmpty()) {
+                            BusquedaRemotaUiState.SinResultados(
+                                "No se han encontrado libros con ese título."
+                            )
+                        } else {
+                            BusquedaRemotaUiState.Exito(libros)
+                        }
+                }
+                .onFailure { error ->
+                    _busquedaRemota.value =
+                        BusquedaRemotaUiState.Error(
+                            error.message ?: "Error al buscar libros."
+                        )
+                }
+        }
+    }
+
+    fun buscarRemotoPorIsbn(isbn: String) {
+        if (isbn.isBlank()) return
+
+        viewModelScope.launch {
+            _busquedaRemota.value = BusquedaRemotaUiState.Cargando
+
+            repository.buscarRemotoPorIsbn(isbn)
+                .onSuccess { libros ->
+                    _busquedaRemota.value =
+                        if (libros.isEmpty()) {
+                            BusquedaRemotaUiState.SinResultados(
+                                "No se ha encontrado ningún libro con ese ISBN."
+                            )
+                        } else {
+                            BusquedaRemotaUiState.Exito(libros)
+                        }
+                }
+                .onFailure { error ->
+                    _busquedaRemota.value =
+                        BusquedaRemotaUiState.Error(
+                            error.message ?: "Error al buscar libros."
+                        )
+                }
+        }
+    }
+
+    fun limpiarBusquedaRemota() {
+        _busquedaRemota.value = BusquedaRemotaUiState.Inicial
     }
 
 
