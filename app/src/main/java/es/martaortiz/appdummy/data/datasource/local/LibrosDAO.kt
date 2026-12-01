@@ -127,4 +127,18 @@ interface LibrosDao {
      */
     @Query("DELETE FROM libros")
     suspend fun eliminarTodos()
+
+
+    /**
+     * Busca un libro por ISBN.
+     * Devuelve null si todavía no está almacenado.
+     */
+    @Query("SELECT * FROM libros WHERE isbn = :isbn LIMIT 1")
+    suspend fun obtenerPorIsbn(isbn: String): Libro?
+
+    /**
+     * Inserta un libro y devuelve el ID generado por Room.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertarSiNoExiste(libro: Libro): Long
 }

@@ -63,4 +63,44 @@ class LocalDataSource(
 
     suspend fun eliminarTodos() =
         librosDao.eliminarTodos()
+
+    suspend fun obtenerPorIsbn(isbn: String): Libro? =
+        librosDao.obtenerPorIsbn(isbn)
+
+    suspend fun insertarSiNoExiste(libro: Libro): Long =
+        librosDao.insertarSiNoExiste(libro)
+
+    /**
+     * Inserta un libro procedente de Open Library o actualiza
+     * sus metadatos si ya existe en la base de datos.
+     *
+     * Conserva el identificador local, los favoritos y
+     * el estado de lectura.
+     */
+    suspend fun guardarLibroRemoto(libro: Libro) {
+
+        val libroExistente = librosDao.obtenerPorIsbn(libro.isbn)
+
+        if (libroExistente != null) {
+
+            librosDao.actualizarMetadatosConservandoEstado(
+                id = libroExistente.id,
+                titulo = libro.titulo,
+                autor = libro.autor,
+                year = libro.year,
+                isbn = libro.isbn,
+                cover = libro.cover,
+                actualizadoEn = System.currentTimeMillis()
+            )
+
+        } else {
+
+            librosDao.insertarSiNoExiste(
+                libro.copy(
+                    id = 0,
+                    actualizadoEn = System.currentTimeMillis()
+                )
+            )
+        }
+    }
 }
