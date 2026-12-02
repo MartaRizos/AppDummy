@@ -13,6 +13,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.martaortiz.appdummy.data.model.Libro
@@ -21,8 +25,17 @@ import es.martaortiz.appdummy.screens.componentes.CaratulaLibro
 @Composable
 fun ItemResultadoBusqueda(
     libro: Libro,
-    onAñadir: () -> Unit
+    yaAñadido: Boolean,
+    onAñadir: (onResultado: (Boolean) -> Unit) -> Unit
 ) {
+    var añadiendo by rememberSaveable(libro.openLibraryKey, libro.isbn) {
+        mutableStateOf(false)
+    }
+
+    var añadido by rememberSaveable(libro.openLibraryKey, libro.isbn) {
+        mutableStateOf(false)
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -43,32 +56,46 @@ fun ItemResultadoBusqueda(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = libro.titulo,
+                    libro.titulo,
                     style = MaterialTheme.typography.titleMedium
                 )
 
                 Text(
-                    text = "Autor: ${libro.autor}",
+                    "Autor: ${libro.autor}",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
                 Text(
-                    text = "Año: ${libro.year ?: "Desconocido"}",
+                    "Año: ${libro.year ?: "Desconocido"}",
                     style = MaterialTheme.typography.bodySmall
                 )
 
                 Text(
-                    text = "ISBN: ${libro.isbn.ifBlank { "No disponible" }}",
+                    "ISBN: ${libro.isbn.ifBlank { "No disponible" }}",
                     style = MaterialTheme.typography.bodySmall
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Button(
-                    onClick = onAñadir,
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = {
+                        añadiendo = true
+
+                        onAñadir { exito ->
+                            añadiendo = false
+                            añadido = exito
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !añadiendo && !añadido && !yaAñadido
                 ) {
-                    Text("Añadir")
+                    Text(
+                        when {
+                            añadiendo -> "Añadiendo..."
+                            añadido || yaAñadido -> "Añadido ✓"
+                            else -> "Añadir"
+                        }
+                    )
                 }
             }
         }

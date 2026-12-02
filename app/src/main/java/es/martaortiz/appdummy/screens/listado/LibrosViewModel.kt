@@ -60,6 +60,12 @@ class LibrosViewModel(
 
     private val librosDesdeRoom = repository.observarTodos()
 
+    val librosGuardados: StateFlow<List<Libro>> = librosDesdeRoom.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList()
+    )
+
     /**
      * Busca por título directamente en SQLite.
      * Espera 300 ms desde la última modificación del texto.
@@ -193,7 +199,10 @@ class LibrosViewModel(
     // AÑADIR LIBROS A LA BIBLIOTECA
     // --------------------------------------------------
 
-    fun añadirLibro(libro: Libro) {
+    fun añadirLibro(
+        libro: Libro,
+        onResultado: (Boolean) -> Unit
+    ) {
         viewModelScope.launch {
             try {
                 repository.añadirLibro(libro)
@@ -204,12 +213,16 @@ class LibrosViewModel(
                     )
                 )
 
+                onResultado(true)
+
             } catch (e: Exception) {
                 _eventos.emit(
                     LibrosEvento.MostrarMensaje(
                         "No se pudo añadir el libro"
                     )
                 )
+
+                onResultado(false)
             }
         }
     }

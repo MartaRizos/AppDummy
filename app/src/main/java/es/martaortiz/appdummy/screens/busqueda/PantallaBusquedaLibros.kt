@@ -34,6 +34,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import es.martaortiz.appdummy.screens.listado.BusquedaRemotaUiState
 import es.martaortiz.appdummy.screens.listado.LibrosViewModel
 import es.martaortiz.appdummy.screens.listado.librosViewModelFactory
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import es.martaortiz.appdummy.data.model.Libro
+import es.martaortiz.appdummy.screens.busqueda.ItemResultadoBusqueda
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,6 +49,9 @@ fun PantallaBusquedaLibros(
     )
 ) {
     val busquedaRemota by viewModel.busquedaRemota
+        .collectAsStateWithLifecycle()
+
+    val librosGuardados by viewModel.librosGuardados
         .collectAsStateWithLifecycle()
 
     var tipoBusqueda by rememberSaveable {
@@ -173,6 +180,37 @@ fun PantallaBusquedaLibros(
                         text = estado.mensaje,
                         color = MaterialTheme.colorScheme.error
                     )
+                }
+
+                is BusquedaRemotaUiState.Exito -> {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = estado.libros,
+                            key = { libro -> libro.openLibraryKey ?: libro.isbn }
+                        ) { libro ->
+
+                            val yaAñadido = librosGuardados.any { guardado ->
+                                (libro.openLibraryKey != null &&
+                                        libro.openLibraryKey == guardado.openLibraryKey) ||
+                                        (libro.isbn.isNotBlank() &&
+                                                libro.isbn == guardado.isbn)
+                            }
+
+                            ItemResultadoBusqueda(
+                                libro = libro,
+                                yaAñadido = yaAñadido,
+                                onAñadir = { onResultado ->
+                                    viewModel.añadirLibro(
+                                        libro = libro,
+                                        onResultado = onResultado
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
