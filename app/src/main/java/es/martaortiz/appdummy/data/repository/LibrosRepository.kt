@@ -6,7 +6,14 @@ import es.martaortiz.appdummy.data.model.Libro
 import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 import retrofit2.HttpException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 
+data class SincronizacionResultado(
+    val actualizados: Int,
+    val noEncontrados: Int,
+    val errores: Int
+)
 class LibrosRepository(
     private val localDataSource: LocalDataSource,
     private val remoteDataSource: RemoteDataSource
@@ -93,6 +100,71 @@ class LibrosRepository(
 
             remoteDataSource.buscarPorIsbn(isbn)
         }
+    }
+
+    /**
+     * Sincroniza los libros cuya información está desactualizada.
+     *
+     * Consulta Open Library mediante ISBN y actualiza Room,
+     * conservando los estados de favorito y lectura.
+     *
+     * Devuelve un resumen de los resultados de sincronización.
+     */
+    suspend fun sincronizarLibros(): SincronizacionResultado {
+
+        val fechaLimite = System.currentTimeMillis() -
+                (7L * 24 * 60 * 60 * 1000)
+
+        val librosCaducados = localDataSource.obtenerCaducados(fechaLimite)
+
+        var actualizados = 0
+        var noEncontrados = 0
+        var errores = 0
+
+        librosCaducados.forEachIndexed { index, libro ->
+
+            try {
+                val resultados = remoteDataSource.buscarPorIsbn(libro.isbn)
+
+                val libroRemoto = resultados.firstOrNull()
+
+                if (libroRemoto != null) {
+
+                    localDataSource.actualizarMetadatosConservandoEstado(
+                        id = libro.id,
+                        titulo = libroRemoto.titulo,
+                        autor = libroRemoto.autor,
+                        year = libroRemoto.year,
+                        isbn = libroRemoto.isbn,
+                        cover = libroRemoto.cover,
+                        openLibraryKey = libroRemoto.openLibraryKey,
+                        actualizadoEn = System.currentTimeMillis()
+                    )
+
+                    actualizados++
+
+                } else {
+                    noEncontrados++
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                errores++
+            }
+
+            // Esperamos entre peticiones para no saturar Open Library.
+            if (index < librosCaducados.lastIndex) {
+                delay(1_100)
+            }
+        }
+
+        return SincronizacionResultado(
+            actualizados = actualizados,
+            noEncontrados = noEncontrados,
+            errores = errores
+        )
     }
 
 

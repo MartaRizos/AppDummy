@@ -55,10 +55,14 @@ interface LibrosDao {
     /**
      * Obtiene los libros cuya información está caducada.
      */
+    /**
+     * Obtiene los libros con información caducada
+     * que disponen de ISBN para poder sincronizarlos.
+     */
     @Query("""
-        SELECT * FROM libros
-        WHERE actualizado_en < :fechaLimite
-           OR actualizado_en = 0
+    SELECT * FROM libros
+    WHERE actualizado_en < :fechaLimite
+      AND isbn != ''
     """)
     suspend fun obtenerCaducados(fechaLimite: Long): List<Libro>
 
