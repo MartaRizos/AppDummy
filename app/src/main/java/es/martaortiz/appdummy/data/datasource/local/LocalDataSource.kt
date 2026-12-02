@@ -31,12 +31,6 @@ class LocalDataSource(
     // OPERACIONES DE ESCRITURA
     // --------------------------------------------------
 
-    suspend fun insertar(libro: Libro) =
-        librosDao.insertar(libro)
-
-    suspend fun insertarTodos(libros: List<Libro>) =
-        librosDao.insertarTodos(libros)
-
     suspend fun actualizar(libro: Libro) =
         librosDao.actualizar(libro)
 
@@ -62,15 +56,6 @@ class LocalDataSource(
         openLibraryKey = openLibraryKey,
         actualizadoEn = actualizadoEn
     )
-
-    suspend fun eliminarTodos() =
-        librosDao.eliminarTodos()
-
-    suspend fun obtenerPorIsbn(isbn: String): Libro? =
-        librosDao.obtenerPorIsbn(isbn)
-
-    suspend fun insertarSiNoExiste(libro: Libro): Long =
-        librosDao.insertarSiNoExiste(libro)
 
     /**
      * Inserta un libro remoto o actualiza sus metadatos

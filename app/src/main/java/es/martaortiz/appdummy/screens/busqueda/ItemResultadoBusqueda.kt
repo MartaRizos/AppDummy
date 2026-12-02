@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,7 +29,7 @@ fun ItemResultadoBusqueda(
     yaAñadido: Boolean,
     onAñadir: (onResultado: (Boolean) -> Unit) -> Unit
 ) {
-    var añadiendo by rememberSaveable(libro.openLibraryKey, libro.isbn) {
+    var añadiendo by remember(libro.openLibraryKey, libro.isbn) {
         mutableStateOf(false)
     }
 

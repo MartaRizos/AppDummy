@@ -15,16 +15,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import es.martaortiz.appdummy.data.datasource.local.ConnectivityObserver
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
 
 @OptIn(FlowPreview::class)
 class LibrosViewModel(
     private val repository: LibrosRepository,
     private val connectivityObserver: ConnectivityObserver
 ) : ViewModel() {
+
+    private var busquedaRemotaJob: Job? = null
 
     // --------------------------------------------------
     // ESTADOS DE LA INTERFAZ
@@ -79,11 +83,15 @@ class LibrosViewModel(
 
     private val librosDesdeRoom = repository.observarTodos()
 
-    val librosGuardados: StateFlow<List<Libro>> = librosDesdeRoom.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        emptyList()
-    )
+    val librosGuardados: StateFlow<List<Libro>> = librosDesdeRoom
+        .catch {
+            emit(emptyList())
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            emptyList()
+        )
 
     /**
      * Busca por título directamente en SQLite.
@@ -127,10 +135,8 @@ class LibrosViewModel(
 
     fun sincronizarLibros() {
 
-        // Evitamos iniciar otra sincronización si ya hay una en curso.
         if (_sincronizando.value) return
 
-        // Comprobamos la conexión antes de iniciar el proceso.
         if (!hayConexion.value) {
             viewModelScope.launch {
                 _eventos.emit(
@@ -142,12 +148,11 @@ class LibrosViewModel(
             return
         }
 
+        _sincronizando.value = true
+
         viewModelScope.launch {
 
-            _sincronizando.value = true
-
             try {
-
                 val resultado = repository.sincronizarLibros()
 
                 val mensaje = """
@@ -161,12 +166,10 @@ class LibrosViewModel(
                     LibrosEvento.MostrarMensaje(mensaje)
                 )
 
-            } catch (e: kotlinx.coroutines.CancellationException) {
-
+            } catch (e: CancellationException) {
                 throw e
 
             } catch (e: Exception) {
-
                 _eventos.emit(
                     LibrosEvento.MostrarMensaje(
                         "No se pudo completar la sincronización."
@@ -174,8 +177,6 @@ class LibrosViewModel(
                 )
 
             } finally {
-
-                // Siempre restablecemos el estado, incluso si hay errores.
                 _sincronizando.value = false
             }
         }
@@ -193,9 +194,22 @@ class LibrosViewModel(
 
         viewModelScope.launch {
 
-            librosDesdeRoom.collect { libros ->
+            try {
 
-                _uiState.value = LibrosUiState.Exito(libros)
+                librosDesdeRoom.collect { libros ->
+
+                    _uiState.value = LibrosUiState.Exito(libros)
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                _uiState.value = LibrosUiState.Error(
+                    "No se pudieron cargar los libros de la biblioteca."
+                )
             }
         }
     }
@@ -220,7 +234,9 @@ class LibrosViewModel(
     fun buscarRemotoPorTitulo(titulo: String) {
         if (titulo.isBlank()) return
 
-        viewModelScope.launch {
+        busquedaRemotaJob?.cancel()
+
+        busquedaRemotaJob = viewModelScope.launch {
             _busquedaRemota.value = BusquedaRemotaUiState.Cargando
 
             repository.buscarRemotoPorTitulo(titulo)
@@ -246,7 +262,9 @@ class LibrosViewModel(
     fun buscarRemotoPorIsbn(isbn: String) {
         if (isbn.isBlank()) return
 
-        viewModelScope.launch {
+        busquedaRemotaJob?.cancel()
+
+        busquedaRemotaJob = viewModelScope.launch {
             _busquedaRemota.value = BusquedaRemotaUiState.Cargando
 
             repository.buscarRemotoPorIsbn(isbn)
@@ -270,6 +288,8 @@ class LibrosViewModel(
     }
 
     fun limpiarBusquedaRemota() {
+        busquedaRemotaJob?.cancel()
+        busquedaRemotaJob = null
         _busquedaRemota.value = BusquedaRemotaUiState.Inicial
     }
 
@@ -293,6 +313,8 @@ class LibrosViewModel(
 
                 onResultado(true)
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _eventos.emit(
                     LibrosEvento.MostrarMensaje(
@@ -332,8 +354,9 @@ class LibrosViewModel(
                     LibrosEvento.MostrarMensaje(mensaje)
                 )
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-
                 _eventos.emit(
                     LibrosEvento.MostrarMensaje(
                         "No se pudo actualizar el favorito"
@@ -358,9 +381,24 @@ class LibrosViewModel(
 
             if (libro != null) {
 
-                repository.actualizar(
-                    libro.copy(leido = !libro.leido)
-                )
+                try {
+
+                    repository.actualizar(
+                        libro.copy(leido = !libro.leido)
+                    )
+
+                } catch (e: CancellationException) {
+
+                    throw e
+
+                } catch (e: Exception) {
+
+                    _eventos.emit(
+                        LibrosEvento.MostrarMensaje(
+                            "No se pudo actualizar el estado de lectura"
+                        )
+                    )
+                }
             }
         }
     }

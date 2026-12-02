@@ -40,20 +40,11 @@ class LibrosRepository(
     // OPERACIONES DE ESCRITURA LOCALES
     // --------------------------------------------------
 
-    suspend fun insertar(libro: Libro) =
-        localDataSource.insertar(libro)
-
-    suspend fun insertarTodos(libros: List<Libro>) =
-        localDataSource.insertarTodos(libros)
-
     suspend fun actualizar(libro: Libro) =
         localDataSource.actualizar(libro)
 
     suspend fun toggleFavorito(id: Int) =
         localDataSource.toggleFavorito(id)
-
-    suspend fun eliminarTodos() =
-        localDataSource.eliminarTodos()
 
     /**
      * Añade un libro procedente de Open Library a la biblioteca.
@@ -75,7 +66,8 @@ class LibrosRepository(
     /**
      * Busca libros por título en Open Library.
      *
-     * Si la búsqueda tiene éxito, guarda los resultados en Room.
+     * Devuelve los resultados sin guardarlos automáticamente
+     * en la base de datos local.
      */
     suspend fun buscarRemotoPorTitulo(
         titulo: String
@@ -88,9 +80,10 @@ class LibrosRepository(
     }
 
     /**
-     * Busca un libro por ISBN en Open Library.
+     * Busca libros por ISBN en Open Library.
      *
-     * Si la búsqueda tiene éxito, guarda los resultados en Room.
+     * Devuelve los resultados sin guardarlos automáticamente
+     * en la base de datos local.
      */
     suspend fun buscarRemotoPorIsbn(
         isbn: String
@@ -183,11 +176,16 @@ class LibrosRepository(
 
             Result.success(operacion())
 
+        } catch (e: CancellationException) {
+            throw e
+
         } catch (e: IOException) {
 
             Result.failure(
-                Exception("No se ha podido conectar con Open Library. Comprueba tu conexión a Internet.")
-            )
+                Exception(
+                    "No se ha podido conectar con Open Library. Comprueba tu conexión a Internet.",
+                    e
+                ))
 
         } catch (e: HttpException) {
 
@@ -202,12 +200,12 @@ class LibrosRepository(
                 else -> "Error del servidor: código ${e.code()}."
             }
 
-            Result.failure(Exception(mensaje))
+            Result.failure(Exception(mensaje, e))
 
         } catch (e: Exception) {
 
             Result.failure(
-                Exception("Ha ocurrido un error inesperado: ${e.message}")
+                Exception("Ha ocurrido un error inesperado: ${e.message}", e)
             )
         }
     }

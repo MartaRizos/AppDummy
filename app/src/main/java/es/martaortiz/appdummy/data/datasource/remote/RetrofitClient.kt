@@ -20,7 +20,7 @@ object RetrofitClient {
             .newBuilder()
             .header(
                 "User-Agent",
-                "AppDummy/1.0 (Android; contacto: appdummy@example.com)"
+                "AppDummy/1.0 (Android; contacto: marortgon8@alu.edu.gva.es)"
             )
             .build()
 
@@ -32,7 +32,7 @@ object RetrofitClient {
      * y las respuestas durante el desarrollo.
      */
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = HttpLoggingInterceptor.Level.BASIC
     }
 
     /**
