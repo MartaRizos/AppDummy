@@ -18,10 +18,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import es.martaortiz.appdummy.data.datasource.local.ConnectivityObserver
 
 @OptIn(FlowPreview::class)
 class LibrosViewModel(
-    private val repository: LibrosRepository
+    private val repository: LibrosRepository,
+    private val connectivityObserver: ConnectivityObserver
 ) : ViewModel() {
 
     // --------------------------------------------------
@@ -52,6 +54,14 @@ class LibrosViewModel(
 
     val autorSeleccionado: StateFlow<String> =
         _autorSeleccionado.asStateFlow()
+
+    val hayConexion: StateFlow<Boolean> =
+        connectivityObserver.observarConectividad()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = false
+            )
 
 
     // --------------------------------------------------

@@ -6,9 +6,11 @@ import es.martaortiz.appdummy.data.datasource.local.LocalDataSource
 import es.martaortiz.appdummy.data.datasource.remote.RemoteDataSource
 import es.martaortiz.appdummy.data.datasource.remote.RetrofitClient
 import es.martaortiz.appdummy.data.repository.LibrosRepository
+import es.martaortiz.appdummy.data.datasource.local.ConnectivityObserver
 
 interface AppContainer {
     val librosRepository: LibrosRepository
+    val connectivityObserver: ConnectivityObserver
 }
 
 class DefaultAppContainer(
@@ -46,5 +48,9 @@ class DefaultAppContainer(
             localDataSource = localDataSource,
             remoteDataSource = remoteDataSource
         )
+    }
+
+    override val connectivityObserver: ConnectivityObserver by lazy {
+        ConnectivityObserver(context)
     }
 }

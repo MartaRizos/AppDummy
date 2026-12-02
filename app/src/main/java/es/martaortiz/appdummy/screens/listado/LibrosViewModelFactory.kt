@@ -5,6 +5,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import es.martaortiz.appdummy.AppDummyApplication
 
+
+
 val librosViewModelFactory: ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
@@ -14,7 +16,8 @@ val librosViewModelFactory: ViewModelProvider.Factory =
                         as AppDummyApplication
 
             LibrosViewModel(
-                repository = application.container.librosRepository
+                repository = application.container.librosRepository,
+                connectivityObserver = application.container.connectivityObserver
             )
         }
     }
