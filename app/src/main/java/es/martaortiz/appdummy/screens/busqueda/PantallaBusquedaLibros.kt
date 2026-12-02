@@ -1,32 +1,40 @@
 package es.martaortiz.appdummy.screens.busqueda
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import es.martaortiz.appdummy.screens.listado.LibrosViewModel
-import es.martaortiz.appdummy.screens.listado.librosViewModelFactory
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.runtime.*
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import es.martaortiz.appdummy.screens.listado.BusquedaRemotaUiState
+import es.martaortiz.appdummy.screens.listado.LibrosViewModel
+import es.martaortiz.appdummy.screens.listado.librosViewModelFactory
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +49,10 @@ fun PantallaBusquedaLibros(
 
     var tipoBusqueda by rememberSaveable {
         mutableStateOf("Título")
+    }
+
+    var textoBusqueda by rememberSaveable {
+        mutableStateOf("")
     }
 
     Scaffold(
@@ -81,6 +93,8 @@ fun PantallaBusquedaLibros(
                         selected = tipoBusqueda == opcion,
                         onClick = {
                             tipoBusqueda = opcion
+                            textoBusqueda = ""
+                            viewModel.limpiarBusquedaRemota()
                         },
                         shape = SegmentedButtonDefaults.itemShape(
                             index = index,
@@ -89,6 +103,76 @@ fun PantallaBusquedaLibros(
                     ) {
                         Text(opcion)
                     }
+                }
+            }
+
+            OutlinedTextField(
+                value = textoBusqueda,
+                onValueChange = { textoBusqueda = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = {
+                    Text(
+                        if (tipoBusqueda == "Título") {
+                            "Título del libro"
+                        } else {
+                            "ISBN"
+                        }
+                    )
+                },
+                placeholder = {
+                    Text(
+                        if (tipoBusqueda == "Título") {
+                            "Introduce el título del libro"
+                        } else {
+                            "Introduce el ISBN"
+                        }
+                    )
+                },
+                singleLine = true
+            )
+
+            Button(
+                onClick = {
+                    val consulta = textoBusqueda.trim()
+
+                    if (consulta.isNotEmpty()) {
+                        if (tipoBusqueda == "Título") {
+                            viewModel.buscarRemotoPorTitulo(consulta)
+                        } else {
+                            viewModel.buscarRemotoPorIsbn(consulta)
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = textoBusqueda.isNotBlank()
+            ) {
+                Text("Buscar")
+            }
+
+            when (val estado = busquedaRemota) {
+
+                BusquedaRemotaUiState.Inicial -> {
+                    Text("Introduce un título o ISBN para buscar libros.")
+                }
+
+                BusquedaRemotaUiState.Cargando -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                is BusquedaRemotaUiState.SinResultados -> {
+                    Text(estado.mensaje)
+                }
+
+                is BusquedaRemotaUiState.Error -> {
+                    Text(
+                        text = estado.mensaje,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }
