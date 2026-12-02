@@ -31,6 +31,7 @@ import es.martaortiz.appdummy.data.model.Libro
 import es.martaortiz.appdummy.data.repository.LibrosRepository
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import es.martaortiz.appdummy.screens.componentes.BannerSinConexion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,10 +63,12 @@ fun PantallaListado(
                 ?.sorted()
                 .orEmpty()
 
-// Estado del Snackbar
+    // Estado del Snackbar
     val snackbarHostState = remember {
         SnackbarHostState()
     }
+
+    val hayConexion by viewModel.hayConexion.collectAsStateWithLifecycle()
 
 // Recoger eventos del ViewModel
     LaunchedEffect(viewModel) {
@@ -110,143 +113,154 @@ fun PantallaListado(
         }
     ) { paddingValues ->
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (uiState) {
 
-                is LibrosUiState.Cargando -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
+            // Aviso cuando no hay conexión a Internet
+            if (!hayConexion) {
+                BannerSinConexion()
+            }
 
-                is LibrosUiState.Error -> {
-                    val mensaje = (uiState as LibrosUiState.Error).mensaje
+            // Contenido principal
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when (uiState) {
 
-                    Text(
-                        text = mensaje,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
+                    is LibrosUiState.Cargando -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
 
-                is LibrosUiState.Exito -> {
+                    is LibrosUiState.Error -> {
+                        val mensaje = (uiState as LibrosUiState.Error).mensaje
 
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            horizontal = 8.dp,
-                            vertical = 8.dp
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                        Text(
+                            text = mensaje,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
 
-                        // Buscador
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            OutlinedTextField(
-                                value = busqueda,
-                                onValueChange = {
-                                    viewModel.actualizarBusqueda(it)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp),
-                                placeholder = {
-                                    Text("Buscar libros...")
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Search,
-                                        contentDescription = null
-                                    )
-                                },
-                                trailingIcon = {
-                                    AnimatedVisibility(
-                                        visible = busqueda.isNotEmpty()
-                                    ) {
-                                        IconButton(
-                                            onClick = {
-                                                viewModel.actualizarBusqueda("")
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Clear,
-                                                contentDescription = "Borrar búsqueda"
-                                            )
-                                        }
-                                    }
-                                },
-                                singleLine = true
-                            )
-                        }
+                    is LibrosUiState.Exito -> {
 
-                        // Filtros por autor
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(autores) { autor ->
-                                    FilterChip(
-                                        selected = autor == autorSeleccionado,
-                                        onClick = {
-                                            viewModel.seleccionarAutor(autor)
-                                        },
-                                        label = {
-                                            Text(autor)
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                horizontal = 8.dp,
+                                vertical = 8.dp
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
 
-                        // Mensaje cuando no hay resultados
-                        if (librosFiltrados.isEmpty()) {
+                            // Buscador
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
+                                OutlinedTextField(
+                                    value = busqueda,
+                                    onValueChange = {
+                                        viewModel.actualizarBusqueda(it)
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                        .padding(horizontal = 8.dp),
+                                    placeholder = {
+                                        Text("Buscar libros...")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (busqueda.isNotEmpty()) {
+                                            IconButton(
+                                                onClick = {
+                                                    viewModel.actualizarBusqueda("")
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Clear,
+                                                    contentDescription = "Borrar búsqueda"
+                                                )
+                                            }
+                                        }
+                                    },
+                                    singleLine = true
+                                )
+                            }
+
+                            // Filtros por autor
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.SearchOff,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(64.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-
-                                    Text(
-                                        text = "Sin resultados para \"$busqueda\"",
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
+                                    items(autores) { autor ->
+                                        FilterChip(
+                                            selected = autor == autorSeleccionado,
+                                            onClick = {
+                                                viewModel.seleccionarAutor(autor)
+                                            },
+                                            label = {
+                                                Text(autor)
+                                            }
+                                        )
+                                    }
                                 }
                             }
-                        } else {
 
-                            items(
-                                items = librosFiltrados,
-                                key = { it.id }
-                            ) { libro ->
-                                ItemLibro(
-                                    libro = libro,
-                                    onClick = {
-                                        onNavegaADetalle(libro.id)
-                                    },
-                                    onToggleLeido = { id ->
-                                        viewModel.alternarLeido(id)
-                                    },
-                                    onToggleFavorito = { id ->
-                                        viewModel.alternarFavorito(id)
+                            // Mensaje cuando no hay resultados
+                            if (librosFiltrados.isEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.SearchOff,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(64.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+
+                                        Spacer(modifier = Modifier.height(16.dp))
+
+                                        Text(
+                                            text = "Sin resultados para \"$busqueda\"",
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
                                     }
-                                )
+                                }
+                            } else {
+
+                                items(
+                                    items = librosFiltrados,
+                                    key = { it.id }
+                                ) { libro ->
+                                    ItemLibro(
+                                        libro = libro,
+                                        onClick = {
+                                            onNavegaADetalle(libro.id)
+                                        },
+                                        onToggleLeido = { id ->
+                                            viewModel.alternarLeido(id)
+                                        },
+                                        onToggleFavorito = { id ->
+                                            viewModel.alternarFavorito(id)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -419,37 +433,39 @@ fun ItemLibro(
     }
 }
 
-// Vista previa de la pantalla completa
-@Preview(showBackground = true)
-@Composable
-fun PantallaListadoPreview() {
-    PantallaListado(
-        onNavegaADetalle = {},
-        onNavegaAPermisos = {},
-        onNavegaABusqueda = {}
-    )
-}
 
-// Vista previa de una tarjeta individual
-@Preview(showBackground = true)
-@Composable
-fun ItemLibroPreview() {
 
-    MaterialTheme {
-        ItemLibro(
-            libro = Libro(
-                id = 1,
-                titulo = "Proyecto Hail Mary",
-                autor = "Andy Weir",
-                year = 2021,
-                isbn = "9788418037016",
-                cover = "",
-                esFavorito = true,
-                leido = false
-            ),
-            onClick = {},
-            onToggleLeido = {},
-            onToggleFavorito = {}
+    // Vista previa de la pantalla completa
+    @Preview(showBackground = true)
+    @Composable
+    fun PantallaListadoPreview() {
+        PantallaListado(
+            onNavegaADetalle = {},
+            onNavegaAPermisos = {},
+            onNavegaABusqueda = {}
         )
     }
-}
+
+    // Vista previa de una tarjeta individual
+    @Preview(showBackground = true)
+    @Composable
+    fun ItemLibroPreview() {
+
+        MaterialTheme {
+            ItemLibro(
+                libro = Libro(
+                    id = 1,
+                    titulo = "Proyecto Hail Mary",
+                    autor = "Andy Weir",
+                    year = 2021,
+                    isbn = "9788418037016",
+                    cover = "",
+                    esFavorito = true,
+                    leido = false
+                ),
+                onClick = {},
+                onToggleLeido = {},
+                onToggleFavorito = {}
+            )
+        }
+    }
