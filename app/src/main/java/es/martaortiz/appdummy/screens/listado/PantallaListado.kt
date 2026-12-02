@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 fun PantallaListado(
     onNavegaADetalle: (Int) -> Unit,
     onNavegaAPermisos: () -> Unit,
+    onNavegaABusqueda: () -> Unit,
     viewModel: LibrosViewModel = viewModel(
         factory = librosViewModelFactory
     )
@@ -89,6 +90,15 @@ fun PantallaListado(
                     Text("AppDummy")
                 },
                 actions = {
+                    // Acceso a búsqueda remota
+                    IconButton(onClick = onNavegaABusqueda) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Buscar y añadir libros"
+                        )
+                    }
+
+                    // Gestión de permisos
                     IconButton(onClick = onNavegaAPermisos) {
                         Icon(
                             imageVector = Icons.Default.Security,
@@ -415,7 +425,8 @@ fun ItemLibro(
 fun PantallaListadoPreview() {
     PantallaListado(
         onNavegaADetalle = {},
-        onNavegaAPermisos = {}
+        onNavegaAPermisos = {},
+        onNavegaABusqueda = {}
     )
 }
 

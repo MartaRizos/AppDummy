@@ -16,3 +16,6 @@ data object Favoritos
 
 @Serializable
 data object Permisos
+
+@Serializable
+data object BusquedaLibros

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import es.martaortiz.appdummy.screens.favoritos.PantallaFavoritos
 import es.martaortiz.appdummy.screens.permisos.PantallaGestionPermisos
+import es.martaortiz.appdummy.screens.busqueda.PantallaBusquedaLibros
 
 @Composable
 fun AppNavigation() {
@@ -79,6 +80,17 @@ fun AppNavigation() {
                     },
                     onNavegaAPermisos = {
                         navController.navigate(Permisos)
+                    },
+                    onNavegaABusqueda = {
+                        navController.navigate(BusquedaLibros)
+                    }
+                )
+            }
+
+            composable<BusquedaLibros> {
+                PantallaBusquedaLibros(
+                    onVolver = {
+                        navController.navigateUp()
                     }
                 )
             }
