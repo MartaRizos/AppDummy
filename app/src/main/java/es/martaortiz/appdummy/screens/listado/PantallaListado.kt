@@ -157,8 +157,120 @@ fun PantallaListado(
 
                     is LibrosUiState.Exito -> {
 
-                        // AQUÍ MANTIENES TODO TU LazyVerticalGrid ACTUAL,
-                        // SIN MODIFICAR SU CONTENIDO.
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                horizontal = 8.dp,
+                                vertical = 8.dp
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+
+                            // Buscador
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                OutlinedTextField(
+                                    value = busqueda,
+                                    onValueChange = {
+                                        viewModel.actualizarBusqueda(it)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp),
+                                    placeholder = {
+                                        Text("Buscar libros...")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (busqueda.isNotEmpty()) {
+                                            IconButton(
+                                                onClick = {
+                                                    viewModel.actualizarBusqueda("")
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Clear,
+                                                    contentDescription = "Borrar búsqueda"
+                                                )
+                                            }
+                                        }
+                                    },
+                                    singleLine = true
+                                )
+                            }
+
+                            // Filtros por autor
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(autores) { autor ->
+                                        FilterChip(
+                                            selected = autor == autorSeleccionado,
+                                            onClick = {
+                                                viewModel.seleccionarAutor(autor)
+                                            },
+                                            label = {
+                                                Text(autor)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Mensaje cuando no hay resultados
+                            if (librosFiltrados.isEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.SearchOff,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(64.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+
+                                        Spacer(modifier = Modifier.height(16.dp))
+
+                                        Text(
+                                            text = "Sin resultados para \"$busqueda\"",
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                    }
+                                }
+                            } else {
+
+                                items(
+                                    items = librosFiltrados,
+                                    key = { it.id }
+                                ) { libro ->
+
+                                    ItemLibro(
+                                        libro = libro,
+                                        onClick = {
+                                            onNavegaADetalle(libro.id)
+                                        },
+                                        onToggleLeido = { id ->
+                                            viewModel.alternarLeido(id)
+                                        },
+                                        onToggleFavorito = { id ->
+                                            viewModel.alternarFavorito(id)
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

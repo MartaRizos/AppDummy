@@ -16,7 +16,6 @@ class RemoteDataSource(
      * Busca libros por título.
      */
     suspend fun buscarPorTitulo(titulo: String): List<Libro> {
-
         val respuesta = apiService.buscarPorTitulo(titulo)
 
         return LibroMapper.toLibros(
