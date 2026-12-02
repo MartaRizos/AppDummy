@@ -19,7 +19,18 @@ class ConnectivityObserver(context: Context) {
         val callback = object : ConnectivityManager.NetworkCallback() {
 
             override fun onAvailable(network: Network) {
-                trySend(true)
+                val capabilities =
+                    connectivityManager.getNetworkCapabilities(network)
+
+                val tieneInternet = capabilities?.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_INTERNET
+                ) == true
+
+                val conexionValidada = capabilities?.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_VALIDATED
+                ) == true
+
+                trySend(tieneInternet && conexionValidada)
             }
 
             override fun onLost(network: Network) {
