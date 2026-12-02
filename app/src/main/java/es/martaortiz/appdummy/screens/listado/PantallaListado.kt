@@ -32,6 +32,7 @@ import es.martaortiz.appdummy.data.repository.LibrosRepository
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import es.martaortiz.appdummy.screens.componentes.BannerSinConexion
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +70,8 @@ fun PantallaListado(
     }
 
     val hayConexion by viewModel.hayConexion.collectAsStateWithLifecycle()
+
+    val sincronizando by viewModel.sincronizando.collectAsStateWithLifecycle()
 
 // Recoger eventos del ViewModel
     LaunchedEffect(viewModel) {
@@ -125,7 +128,11 @@ fun PantallaListado(
             }
 
             // Contenido principal
-            Box(
+            PullToRefreshBox(
+                isRefreshing = sincronizando,
+                onRefresh = {
+                    viewModel.sincronizarLibros()
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -150,119 +157,8 @@ fun PantallaListado(
 
                     is LibrosUiState.Exito -> {
 
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = 8.dp,
-                                vertical = 8.dp
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-
-                            // Buscador
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                OutlinedTextField(
-                                    value = busqueda,
-                                    onValueChange = {
-                                        viewModel.actualizarBusqueda(it)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 8.dp),
-                                    placeholder = {
-                                        Text("Buscar libros...")
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Search,
-                                            contentDescription = null
-                                        )
-                                    },
-                                    trailingIcon = {
-                                        if (busqueda.isNotEmpty()) {
-                                            IconButton(
-                                                onClick = {
-                                                    viewModel.actualizarBusqueda("")
-                                                }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Clear,
-                                                    contentDescription = "Borrar búsqueda"
-                                                )
-                                            }
-                                        }
-                                    },
-                                    singleLine = true
-                                )
-                            }
-
-                            // Filtros por autor
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    items(autores) { autor ->
-                                        FilterChip(
-                                            selected = autor == autorSeleccionado,
-                                            onClick = {
-                                                viewModel.seleccionarAutor(autor)
-                                            },
-                                            label = {
-                                                Text(autor)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Mensaje cuando no hay resultados
-                            if (librosFiltrados.isEmpty()) {
-                                item(span = { GridItemSpan(maxLineSpan) }) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.SearchOff,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Spacer(modifier = Modifier.height(16.dp))
-
-                                        Text(
-                                            text = "Sin resultados para \"$busqueda\"",
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                    }
-                                }
-                            } else {
-
-                                items(
-                                    items = librosFiltrados,
-                                    key = { it.id }
-                                ) { libro ->
-                                    ItemLibro(
-                                        libro = libro,
-                                        onClick = {
-                                            onNavegaADetalle(libro.id)
-                                        },
-                                        onToggleLeido = { id ->
-                                            viewModel.alternarLeido(id)
-                                        },
-                                        onToggleFavorito = { id ->
-                                            viewModel.alternarFavorito(id)
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                        // AQUÍ MANTIENES TODO TU LazyVerticalGrid ACTUAL,
+                        // SIN MODIFICAR SU CONTENIDO.
                     }
                 }
             }

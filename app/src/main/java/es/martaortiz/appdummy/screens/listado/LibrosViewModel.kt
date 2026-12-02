@@ -63,6 +63,15 @@ class LibrosViewModel(
                 initialValue = false
             )
 
+    // --------------------------------------------------
+    // ESTADO DE SINCRONIZACIÓN
+    // --------------------------------------------------
+
+    private val _sincronizando = MutableStateFlow(false)
+
+    val sincronizando: StateFlow<Boolean> =
+        _sincronizando.asStateFlow()
+
 
     // --------------------------------------------------
     // LIBROS OBSERVADOS DESDE ROOM
@@ -112,6 +121,65 @@ class LibrosViewModel(
             emptyList()
         )
 
+    // --------------------------------------------------
+    // SINCRONIZACIÓN MANUAL
+    // --------------------------------------------------
+
+    fun sincronizarLibros() {
+
+        // Evitamos iniciar otra sincronización si ya hay una en curso.
+        if (_sincronizando.value) return
+
+        // Comprobamos la conexión antes de iniciar el proceso.
+        if (!hayConexion.value) {
+            viewModelScope.launch {
+                _eventos.emit(
+                    LibrosEvento.MostrarMensaje(
+                        "No hay conexión a Internet. No se puede sincronizar."
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+
+            _sincronizando.value = true
+
+            try {
+
+                val resultado = repository.sincronizarLibros()
+
+                val mensaje = """
+                Sincronización completada.
+                Actualizados: ${resultado.actualizados}.
+                No encontrados: ${resultado.noEncontrados}.
+                Errores: ${resultado.errores}.
+            """.trimIndent()
+
+                _eventos.emit(
+                    LibrosEvento.MostrarMensaje(mensaje)
+                )
+
+            } catch (e: kotlinx.coroutines.CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                _eventos.emit(
+                    LibrosEvento.MostrarMensaje(
+                        "No se pudo completar la sincronización."
+                    )
+                )
+
+            } finally {
+
+                // Siempre restablecemos el estado, incluso si hay errores.
+                _sincronizando.value = false
+            }
+        }
+    }
 
     // --------------------------------------------------
     // CARGA INICIAL
